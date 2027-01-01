@@ -1,5 +1,4 @@
-
-name: Build TEKKEN 6 APK
+name: Build TEKKEN 6 MOBILE APK
 
 on:
   workflow_dispatch:
@@ -7,20 +6,27 @@ on:
     branches:
       - main
 
+permissions:
+  contents: read
+
 jobs:
   build:
+    name: Build Android Release APK
     runs-on: ubuntu-latest
+    timeout-minutes: 120
 
     steps:
-      - name: Checkout project
+      - name: Checkout repository
         uses: actions/checkout@v4
         with:
           submodules: recursive
+          fetch-depth: 0
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 20
+          cache: npm
 
       - name: Setup Java
         uses: actions/setup-java@v4
@@ -28,23 +34,46 @@ jobs:
           distribution: temurin
           java-version: 17
 
-      - name: Install dependencies
+      - name: Install project dependencies
         run: npm install
 
-      - name: Fetch PPSSPP sources
+      - name: Generate Android project
+        run: npx expo prebuild --platform android --non-interactive
+
+      - name: Fetch PPSSPP source files
         run: |
+          if [ ! -f scripts/fetch-ppsspp.sh ]; then
+            echo "ERROR: PPSSPP fetch script not found."
+            exit 1
+          fi
+
           chmod +x scripts/fetch-ppsspp.sh
           bash scripts/fetch-ppsspp.sh
 
-      - name: Build APK
+      - name: Verify required project files
+        run: |
+          test -f android/gradlew || {
+            echo "ERROR: android/gradlew not found."
+            exit 1
+          }
+
+          test -f modules/ppsspp/android/build.gradle || {
+            echo "ERROR: PPSSPP Android module not found."
+            exit 1
+          }
+
+          echo "Project files verified."
+
+      - name: Build release APK
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew assembleRelease
+          ./gradlew assembleRelease --stacktrace
 
-      - name: Upload APK
+      - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: TEKKEN-6-APK
+          name: TEKKEN-6-MOBILE-APK
           path: android/app/build/outputs/apk/release/*.apk
           if-no-files-found: error
+          retention-days: 7
