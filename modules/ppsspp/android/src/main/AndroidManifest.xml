@@ -1,0 +1,35 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <application>
+    <!-- Own process and task: isolates native crashes and keeps the game when the launcher icon is tapped. -->
+    <activity
+      android:name="org.ppsspp.ppsspp.PpssppActivity"
+      android:process=":emulator"
+      android:taskAffinity="${applicationId}.emulator"
+      android:launchMode="singleInstance"
+      android:exported="false"
+      android:screenOrientation="sensorLandscape"
+      android:theme="@style/ppsspp_style"
+      android:configChanges="locale|keyboard|keyboardHidden|navigation|uiMode|orientation|screenSize|screenLayout|smallestScreenSize|density" />
+    <!-- PPSSPP opens these itself for its own file and image pickers. -->
+    <activity android:name="org.ppsspp.ppsspp.ImageResultProxyActivity" android:process=":emulator" android:theme="@style/Theme.ProxyTransparent" android:exported="false" />
+    <activity android:name="org.ppsspp.ppsspp.DocumentResultProxyActivity" android:process=":emulator" android:theme="@style/Theme.ProxyTransparent" android:exported="false" />
+    <!-- Used by PPSSPP to share files such as screenshots. -->
+    <provider
+      android:name="androidx.core.content.FileProvider"
+      android:authorities="${applicationId}.fileprovider"
+      android:exported="false"
+      android:grantUriPermissions="true">
+      <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/file_paths" />
+    </provider>
+    <!-- Crash diagnostics. -->
+    <provider android:name="expo.modules.ppsspp.CrashRecorder" android:authorities="${applicationId}.crash" android:exported="false" />
+    <provider android:name="expo.modules.ppsspp.EmulatorCrashRecorder" android:authorities="${applicationId}.crash.emulator" android:process=":emulator" android:exported="false" />
+    <activity android:name="expo.modules.ppsspp.CrashReportActivity" android:process=":report" android:taskAffinity="${applicationId}.report"
+      android:label="Tekken 6 Crash Report" android:theme="@android:style/Theme.DeviceDefault" android:exported="true">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity>
+  </application>
+</manifest>

@@ -1,0 +1,57 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+apply plugin: 'com.google.protobuf' // classpath added by app.plugin.js
+
+group = 'expo.modules.ppsspp'
+version = '0.1.0'
+
+// PPSSPP is compiled straight from its own sources; none of them are edited.
+def ppsspp = "${rootDir}/../vendor/ppsspp"
+if (!file("$ppsspp/CMakeLists.txt").exists()) {
+  throw new GradleException('PPSSPP sources missing: run scripts/fetch-ppsspp.sh')
+}
+
+android {
+  namespace 'org.ppsspp.ppsspp' // PPSSPP's Java expects its R and BuildConfig here
+  ndkVersion '29.0.14206865'
+  compileOptions {
+    sourceCompatibility JavaVersion.VERSION_17
+    targetCompatibility JavaVersion.VERSION_17
+  }
+  buildFeatures { buildConfig true }
+  defaultConfig {
+    versionCode 1
+    versionName '0.1.0'
+    buildConfigField 'String', 'FLAVOR', '"normal"'
+    ndk { abiFilters.addAll((findProperty('reactNativeArchitectures') ?: 'arm64-v8a').toString().split(',')) }
+    externalNativeBuild {
+      cmake {
+        arguments '-DANDROID=true', '-DANDROID_PLATFORM=android-24', '-DANDROID_TOOLCHAIN=clang', '-DANDROID_STL=c++_shared'
+      }
+    }
+  }
+  externalNativeBuild { cmake { path "$ppsspp/CMakeLists.txt"; version '3.22.1' } }
+  sourceSets {
+    main {
+      java.srcDir "$ppsspp/android/src"
+      res.srcDir "$ppsspp/android/res"
+      res.srcDir "$ppsspp/android/src/main/res"
+      assets.srcDir "$ppsspp/assets"
+      proto { srcDir "$ppsspp/android/src/main/proto" }
+    }
+  }
+  lint { abortOnError false }
+}
+
+protobuf {
+  protoc { artifact = 'com.google.protobuf:protoc:4.36.2' }
+  generateProtoTasks { all().each { task -> task.builtins { java { option 'lite' } } } }
+}
+
+dependencies {
+  implementation 'androidx.appcompat:appcompat:1.7.1'
+  implementation 'androidx.documentfile:documentfile:1.1.0'
+  implementation 'com.google.protobuf:protobuf-javalite:4.36.2'
+}
